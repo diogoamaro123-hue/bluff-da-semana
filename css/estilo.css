@@ -14,7 +14,7 @@ p{margin:.5em 0}.wait{text-align:center;padding-top:35vh}.soft{color:var(--mute)
 .hero .t1{top:calc(var(--u)*5 + env(safe-area-inset-top));color:var(--blue);z-index:1}
 .hero .t2{top:calc(var(--u)*35 + env(safe-area-inset-top))}.hero .t3{top:calc(var(--u)*65 + env(safe-area-inset-top))}
 .hero .t2,.hero .t3{color:var(--sky);text-shadow:calc(var(--u)*-1) calc(var(--u)*-1) 0 var(--blue);z-index:3}
-.hero img{position:absolute;right:0;top:calc(var(--u)*7 + env(safe-area-inset-top));width:calc(var(--u)*60);height:auto;z-index:2}
+.hero img{position:absolute;right:0;top:calc(var(--u)*5 + env(safe-area-inset-top));width:calc(var(--u)*62);height:auto;z-index:2}
 .route{font:400 1rem/1.8 var(--title);color:var(--plum);letter-spacing:.04em;margin:22px 0 0}
 .card{position:relative;background:var(--paper);border-radius:14px;padding:18px;margin:14px 0 18px;box-shadow:6px 6px 0 var(--blue)}
 .count{z-index:4;margin-top:0;background:var(--ink);color:#fff;padding:20px 18px;box-shadow:6px 6px 0 var(--sky)}
@@ -51,12 +51,16 @@ details{margin:12px 0}summary{min-height:44px;padding:10px 0;font-weight:800;cur
 .mini h3{font-size:1.05rem}.rar{font-weight:800;font-size:.85rem;margin-top:auto;padding-top:8px}
 dialog{border:0;border-radius:16px;background:var(--paper);color:var(--ink);width:min(92vw,520px);max-height:88dvh;overflow:auto;padding:20px 20px 0;overflow-wrap:anywhere}dialog::backdrop{background:#2b2750cc}
 dialog .chips{gap:8px}dialog .chips button{padding:8px 2px;font-size:.95rem}dialog h2{font:800 1.45rem/1.2 Bricolage,system-ui,sans-serif;text-transform:none}dialog .photo{max-height:28dvh}dialog .foot{position:sticky;bottom:0;background:var(--paper);padding:2px 0 16px}
+/* Capa: a figura leva a sombra das letras e assenta numa faixa a toda a largura */
+.hero img{filter:drop-shadow(calc(var(--u)*-1.300) calc(var(--u)*-1) 0 var(--blue))}.hero img.art{filter:none;width:calc(var(--u)*50);top:calc(var(--u)*13 + env(safe-area-inset-top));right:calc(var(--u)*1)}
+.hero+.count{margin:0 -16px;border-radius:0;box-shadow:0 6px 0 var(--sky);padding:18px 16px 16px}
+@media(min-width:600px){body{background:var(--blue)}#app{background:var(--peach);min-height:100dvh}}
 /* Desenhos e pormenores */
 svg{display:block;width:1em;height:1em;fill:currentColor}.suit svg{width:28px;height:28px}nav svg{width:24px;height:24px;margin:0 auto 3px}.nop svg{width:3.2rem;height:3.2rem}
 ::selection{background:var(--sky);color:var(--ink)}input,textarea{caret-color:var(--plum)}ul.list,.count{font-variant-numeric:tabular-nums}
 /* Durante a ronda, o cartaz encolhe e dá lugar ao jogo */
 .hero.slim{--u:min(.58vw,3.25px)}.hero.slim img{width:calc(var(--u)*76);top:calc(var(--u)*3 + env(safe-area-inset-top))}
-.hero.slim+.count{padding:12px 16px}.hero.slim+.count strong{font-size:1.02rem}.hero.slim+.count .meet{margin-top:6px;padding-top:8px;font-size:.95rem}.hero.slim~h2{margin-top:24px}
+.hero.slim+.count{padding:10px 16px 12px}.hero.slim+.count strong{font-size:1.02rem}.hero.slim+.count .meet{margin-top:6px;padding-top:8px;font-size:.95rem}.hero.slim~h2{margin-top:24px}
 /* Barra de aposta: acompanha a carta escolhida */
 .betbar{position:sticky;z-index:5;bottom:calc(env(safe-area-inset-bottom) + 74px);display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;background:var(--ink);color:#fff;border-radius:14px;padding:10px 12px 12px}
 .betbar span{grid-column:1/-1;font-weight:700;font-size:.95rem}.betbar .chips{gap:8px}.betbar .chips button{background:var(--plum);color:#fff;box-shadow:none;font-size:1.15rem}.betbar .chips button[aria-pressed=true]{background:var(--sky);color:var(--ink);box-shadow:none}

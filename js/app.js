@@ -61,11 +61,11 @@ async function signPhotos(stories) {
 const editing = () => S.view === 'write' || dlg.open || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
 const name = id => esc(S.data.players.find(p => p.id === id)?.display_name || 'Jogador');
 const storiesOf = r => S.data.stories.filter(s => s.round_id === r.id);
-const abroad = () => { const p = S.data.players.find(p => p.is_abroad && p.active); return p ? esc(p.display_name) : 'nosso viajante'; };
+const abroad = () => { const p = S.data.players.find(p => p.is_abroad && p.active); return p ? esc(p.display_name).replace(/ /g, '\u00a0') : 'nosso viajante'; };
 const photo = p => CFG.fase >= 2 && p && (S.previews[p] || S.urls[p]?.u) ? `<img class="photo" alt="" src="${esc(S.previews[p] || S.urls[p].u)}">` : '';
 
 // ---------- Ecrãs ----------
-const hero = (img, slim) => `<header class="hero ${slim ? 'slim' : ''}" role="img" aria-label="Bluff da Semana"><span class="t1">Bluff</span>${img ? `<img src="${esc(img)}" alt="">` : ''}<span class="t2">da</span><span class="t3">Semana</span></header>`;
+const hero = (img, slim) => `<header class="hero ${slim ? 'slim' : ''}" role="img" aria-label="Bluff da Semana"><span class="t1">Bluff</span><img ${img ? `src="${esc(img)}"` : 'class="art" src="icons/cartas.webp"'} alt=""><span class="t2">da</span><span class="t3">Semana</span></header>`;
 function login() {
   app.innerHTML = `${hero()}<form class="login" data-form="login">
   <div class="card"><label for="u">Utilizador</label><input id="u" name="u" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
