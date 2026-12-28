@@ -41,3 +41,6 @@ dialog{border:0;border-radius:18px;background:var(--cream);color:var(--ink);widt
 .flip{animation:flip .55s both}@keyframes flip{from{transform:rotateY(90deg)}to{transform:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .month::first-letter{text-transform:uppercase}
+dialog .photo{max-height:28dvh}
+dialog{padding-bottom:0}dialog .chips button{box-shadow:inset 0 0 0 2px var(--line)}dialog .foot{position:sticky;bottom:0;background:var(--cream);padding:2px 0 16px}
+.chips button{padding:8px 6px}

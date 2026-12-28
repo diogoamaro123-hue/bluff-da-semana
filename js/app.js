@@ -122,13 +122,13 @@ function write() {
   <label for="b${i}">História</label><textarea id="b${i}" data-i="${i}" data-f="body" maxlength="2000">${esc(s.body)}</textarea>
   <label for="d${i}">Data</label><input id="d${i}" type="date" data-i="${i}" data-f="story_date" value="${esc(s.story_date)}">
   <label for="l${i}">Local</label><input id="l${i}" data-i="${i}" data-f="place" maxlength="80" value="${esc(s.place)}">
-  ${CFG.fase >= 2 ? `<label for="f${i}">Foto (opcional)</label>${photo(s.photo_path)}<input id="f${i}" type="file" accept="image/*" data-photo="${i}">${s.photo_path ? `<button type="button" class="alt big" data-do="nophoto" data-i="${i}">Tirar foto da história</button>` : ''}` : ''}
+  ${CFG.fase >= 2 ? `<label for="f${i}">Foto (opcional)</label>${photo(s.photo_path)}<input id="f${i}" type="file" accept="image/*" data-photo="${i}">${s.photo_path ? `<button type="button" class="alt big" data-do="nophoto" data-i="${i}">Remover foto</button>` : ''}` : ''}
   <div class="chips" style="margin-top:14px"><button type="button" data-do="lie" data-i="${i}" aria-pressed="${s.is_lie}">${s.is_lie ? 'Esta é a falsa' : 'Marcar como falsa'}</button></div></fieldset>`).join('') +
     `<button type="button" class="big alt" data-do="draft">Guardar rascunho</button><button class="big gold">Pôr as cartas na mesa</button></form>`;
 }
 function rank() {
   const R = S.data.rank, tb = (t, sub, f, n, unit) => { const l = R.filter(x => +x[n] > 0).sort((a, b) => b[f] - a[f]);
-    return `<h2>${t}</h2><div class="card"><p class="soft small">${sub}</p>${l.length ? `<ul class="list">${l.map(x => `<li><span>${1 + l.filter(y => +y[f] > +x[f]).length}.º ${name(x.player_id)}<br><span class="soft small">${x[n]} ${+x[n] === 1 ? unit[0] : unit[1]}</span></span><strong>${(+x[f]).toLocaleString('pt-PT', { maximumFractionDigits: 2 })}</strong></li>`).join('')}</ul>` : '<p>Ainda sem resultados.</p>'}</div>`; };
+    return `<h2>${t}</h2><div class="card"><p class="soft small">${sub}</p>${l.length ? `<ul class="list">${l.map(x => `<li><span>${1 + l.filter(y => +y[f] > +x[f]).length}.º ${name(x.player_id)}<br><span class="soft small">${x[n]} ${+x[n] === 1 ? unit[0] : unit[1]}</span></span><strong>${(+x[f]).toLocaleString('pt-PT', { maximumFractionDigits: 2 }).replace('-', '−')}</strong></li>`).join('')}</ul>` : '<p>Ainda sem resultados.</p>'}</div>`; };
   return `<h1>Pódio</h1>` + tb('Melhor Detetive', 'Média de pontos por ronda apostada', 'detective', 'bets', ['ronda apostada', 'rondas apostadas']) + tb('Melhor Mentiroso', 'Média de pessoas enganadas por ronda narrada', 'liar', 'narrated', ['ronda narrada', 'rondas narradas']);
 }
 function rarity(id) {
@@ -144,8 +144,8 @@ function album() {
 function openCard(id) {
   const s = S.data.stories.find(x => x.id === id), r = rarity(id), rd = S.data.rounds.find(x => x.id === s.round_id);
   dlg.innerHTML = `<h2 style="margin-top:0">${esc(s.title)}</h2><p class="soft small">${fmt(s.story_date)} · ${esc(s.place)} · contada por ${name(rd.narrator_id)}</p>${photo(s.photo_path)}<p style="white-space:pre-wrap">${esc(s.body)}</p>
-  <h3>${r.best ? RAR[r.best] : 'Que raridade tem?'}</h3><p class="small">${r.n === 1 ? '1 voto' : r.n + ' votos'}</p><div class="chips card" style="padding:0;box-shadow:none">${[1, 2, 3].map(n => `<button style="padding:8px 4px" data-do="vote" data-id="${id}" data-n="${n}" aria-pressed="${r.mine === n}">${RAR[n]}</button>`).join('')}</div><button class="big" data-do="close">Fechar</button>`;
-  if (!dlg.open) dlg.showModal();
+  <h3>${r.best ? RAR[r.best] : 'Que raridade tem?'}</h3><p class="small">${r.n === 1 ? '1 voto' : r.n + ' votos'}</p><div class="chips">${[1, 2, 3].map(n => `<button style="padding:8px 4px" data-do="vote" data-id="${id}" data-n="${n}" aria-pressed="${r.mine === n}">${RAR[n]}</button>`).join('')}</div><div class="foot"><button class="big" data-do="close">Fechar</button></div>`;
+  if (!dlg.open) { dlg.showModal(); dlg.scrollTop = 0; }
 }
 function more() {
   const d = S.data; let h = `<h1>Mais</h1><div class="card"><h3>Olá, ${esc(d.me.display_name)}</h3>
