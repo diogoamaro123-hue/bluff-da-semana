@@ -2,7 +2,15 @@
 const CFG = window.CONFIG, sb = supabase.createClient(CFG.url, CFG.key);
 const $ = s => document.querySelector(s), app = $('#app'), dlg = $('#dlg');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const SUITS = ['♠', '♥', '♣'], RAR = ['', 'Comum', 'Rara', 'Lendária'];
+const ICO = {
+  spade: 'M12 2C7 7 3 10 3 14a4.6 4.6 0 0 0 7.9 3.2C10.7 19 10 20.6 8.5 22h7c-1.5-1.4-2.2-3-2.4-4.8A4.6 4.6 0 0 0 21 14c0-4-4-7-9-12z',
+  heart: 'M12 21C5 15.500 2.500 12 2.500 8.300 2.500 5.300 4.800 3.200 7.500 3.200c1.900 0 3.500 1 4.500 2.700 1-1.700 2.600-2.700 4.500-2.700 2.700 0 5 2.100 5 5.100 0 3.700-2.500 7.200-9.500 12.700z',
+  club: 'M12 2a4.700 4.700 0 0 0-4 7.200A4.700 4.700 0 1 0 10.900 17C10.700 19 10 20.600 8.500 22h7c-1.500-1.400-2.200-3-2.400-5A4.700 4.700 0 1 0 16 9.200 4.700 4.700 0 0 0 12 2z',
+  diamond: 'M12 2l8 10-8 10-8-10z',
+  crown: 'M3 7l4.500 4L12 4l4.500 7L21 7l-2 11H5zM5 19.500h14V22H5z'
+};
+const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[n]}"/></svg>`;
+const SUITS = ['spade', 'heart', 'club'], RAR = ['', 'Comum', 'Rara', 'Lendária'];
 const S = { view: 'home', data: null, key: '', pick: null, pts: 1, draft: null, urls: {}, previews: {}, busy: false };
 
 // ---------- Datas: dias de calendário em Bruxelas ----------
@@ -57,7 +65,7 @@ const abroad = () => { const p = S.data.players.find(p => p.is_abroad && p.activ
 const photo = p => CFG.fase >= 2 && p && (S.previews[p] || S.urls[p]?.u) ? `<img class="photo" alt="" src="${esc(S.previews[p] || S.urls[p].u)}">` : '';
 
 // ---------- Ecrãs ----------
-const hero = img => `<header class="hero" role="img" aria-label="Bluff da Semana"><span class="t1">Bluff</span>${img ? `<img src="${esc(img)}" alt="">` : ''}<span class="t2">da</span><span class="t3">Semana</span></header>`;
+const hero = (img, slim) => `<header class="hero ${slim ? 'slim' : ''}" role="img" aria-label="Bluff da Semana"><span class="t1">Bluff</span>${img ? `<img src="${esc(img)}" alt="">` : ''}<span class="t2">da</span><span class="t3">Semana</span></header>`;
 function login() {
   app.innerHTML = `${hero()}<form class="login" data-form="login">
   <div class="card"><label for="u">Utilizador</label><input id="u" name="u" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
@@ -67,8 +75,8 @@ function render() {
   const d = S.data; if (!d) return login();
   if (!d.me) { app.innerHTML = `<div class="card count"><strong>Quase lá</strong><p>A tua conta ainda não está ativa. Fala com o administrador.</p><button class="alt" data-do="logout">Sair</button></div>`; return; }
   const V = { home, write, history, rank, album, more };
-  const tabs = [['home', '♠', 'Jogo'], ['history', '♥', 'Rondas'], ...(CFG.fase >= 2 ? [['rank', '♛', 'Pódio']] : []), ...(CFG.fase >= 3 ? [['album', '♦', 'Álbum']] : []), ['more', '♣', 'Mais']];
-  app.innerHTML = V[S.view]() + `<nav aria-label="Menu">${tabs.map(([v, i, t]) => `<button data-do="go" data-v="${v}" ${S.view === v ? 'aria-current="page"' : ''}><b aria-hidden="true">${i}&#xFE0E;</b>${t}</button>`).join('')}</nav>`;
+  const tabs = [['home', 'spade', 'Jogo'], ['history', 'heart', 'Rondas'], ...(CFG.fase >= 2 ? [['rank', 'crown', 'Pódio']] : []), ...(CFG.fase >= 3 ? [['album', 'diamond', 'Álbum']] : []), ['more', 'club', 'Mais']];
+  app.innerHTML = V[S.view]() + `<nav aria-label="Menu">${tabs.map(([v, i, t]) => `<button data-do="go" data-v="${v}" ${S.view === v ? 'aria-current="page"' : ''}>${ic(i)}${t}</button>`).join('')}</nav>`;
 }
 function counter() {
   const d = S.data, n = days(d.settings.departure_date, d.today) + 1, r = d.settings.reunion_date && days(d.today, d.settings.reunion_date);
@@ -76,14 +84,18 @@ function counter() {
   return `<section class="card count"><strong>${n > 0 ? `Dia ${n} do ${abroad()} lá fora` : `${left(1 - n)} para a aventura`}</strong>${say ? `<p class="say">${esc(say.text)}</p>` : ''}
   <div class="meet">${r === 0 ? 'O reencontro é hoje!' : r > 0 ? `${left(r)} para o próximo reencontro` : 'Próximo reencontro: por marcar'}</div></section>`;
 }
-const storyInner = (s, i) => `<span class="suit ${i % 2 ? 'r' : ''}" aria-hidden="true">${SUITS[i % 3]}&#xFE0E;</span><h3>${esc(s.title)}</h3><span class="soft small">${fmt(s.story_date)} · ${esc(s.place)}</span>${photo(s.photo_path)}<div class="body">${esc(s.body)}</div>`;
+const storyInner = (s, i) => `<span class="suit ${i % 2 ? 'r' : ''}">${ic(SUITS[i % 3])}</span><h3>${esc(s.title)}</h3><span class="soft small">${fmt(s.story_date)} · ${esc(s.place)}</span>${photo(s.photo_path)}<div class="body">${esc(s.body)}</div>`;
 function home() {
-  const d = S.data, r = d.cur; let h = hero(S.urls[d.settings.cover_path]?.u) + counter();
+  const d = S.data, r = d.cur; let h = hero(S.urls[d.settings.cover_path]?.u, !!r) + counter();
   if (!r) {
-    const nx = d.turns[0];
+    const nx = d.turns[0], last = d.rounds.at(-1);
+    const deal = last && seen() !== last.id; if (deal) { S.dealt = last.id; try { localStorage.setItem('visto', last.id); } catch {} }
+    const res = last ? `<div class="${deal ? 'deal' : ''}"><h2 id="res">${S.dealt === last.id ? `Ronda ${last.number} revelada` : 'Último resultado'}</h2>${verdict(last)}${result(last, deal)}</div>` : '';
+    if (S.dealt === last?.id) h += res;
     h += `<h2>Próxima ronda</h2><div class="card"><h3>${nx ? `Narrador: ${name(nx.player_id)}` : 'Ainda sem jogadores'}</h3>
     ${d.canOpen && nx ? '<button class="big" data-do="open">Abrir ronda</button>' : '<p class="soft">A mesa está à espera da próxima ronda.</p>'}</div>`;
-    const last = d.rounds.at(-1); if (last) h += `<h2>Último resultado</h2>${result(last, true)}`;
+    if (S.dealt !== last?.id) h += res;
+    if (deal) requestAnimationFrame(() => $('#res')?.scrollIntoView({ block: 'start' }));
     return h;
   }
   h += `<h2>Ronda ${r.number} · ${name(r.narrator_id)}</h2>`;
@@ -98,14 +110,23 @@ function home() {
   if (mine) return h + who + st.map((s, i) => `<article class="card story">${storyInner(s, i)}</article>`).join('');
   const pick = S.pick ?? bet?.story_id, pts = S.ptsSet ? S.pts : bet?.points || 1;
   const same = bet && bet.story_id === pick && bet.points === pts;
-  return h + `<p>Duas são verdadeiras. Toca na que achas <strong>falsa</strong>.</p>` +
+  return h + `<p>Duas são verdadeiras. Toca na que achas <strong>falsa</strong>.</p><section class="table">` +
     st.map((s, i) => `<button class="card story pick" data-do="pick" data-id="${s.id}" aria-pressed="${s.id === pick}">${storyInner(s, i)}</button>`).join('') +
-    `<h2>Quanto apostas?</h2><div class="chips">${[1, 2, 3].map(n => `<button data-do="pts" data-n="${n}" aria-pressed="${n === pts}">${n} ${n > 1 ? 'pontos' : 'ponto'}</button>`).join('')}</div>
-    <button class="big" data-do="bet" ${pick && !same ? '' : 'disabled'}>${same ? 'Aposta feita' : bet ? 'Mudar aposta' : 'Apostar'}</button><p class="soft small">Podes mudar a aposta até à revelação. A última aposta revela logo a ronda.</p>` + who;
+    (pick ? `<div class="betbar"><span id="ql">${bet && same ? 'A tua aposta' : 'Quantos pontos?'}</span><div class="chips" role="group" aria-labelledby="ql">${[1, 2, 3].map(n => `<button data-do="pts" data-n="${n}" aria-label="${n} ${n > 1 ? 'pontos' : 'ponto'}" aria-pressed="${n === pts}">${n}</button>`).join('')}</div>
+    <button data-do="bet" ${same ? 'disabled' : ''}>${same ? 'Apostado' : bet ? 'Mudar' : 'Apostar'}</button></div>` : '') +
+    `</section><p class="small">Podes mudar a aposta até à revelação. A última aposta revela logo a ronda.</p>` + who;
 }
-function result(r, flip) {
+const seen = () => { try { return localStorage.getItem('visto'); } catch { return S.dealt; } };
+function verdict(r) {
+  const d = S.data, bets = d.bets.filter(b => b.round_id === r.id), mine = bets.find(b => b.player_id === d.me.id), n = bets.filter(b => !d.lies.includes(b.story_id)).length;
+  const [t, c] = r.narrator_id === d.me.id ? [n ? `Enganaste ${n} ${n > 1 ? 'pessoas' : 'pessoa'}!` : 'Ninguém caiu no teu bluff.', n ? 'win' : '']
+    : !mine ? ['Desta vez não apostaste.', ''] : d.lies.includes(mine.story_id) ? [`Apanhaste a mentira! +${mine.points}`, 'win'] : [`Caíste no bluff. −${mine.points}`, 'lose'];
+  return `<p class="verdict ${c}">${t}</p>`;
+}
+function result(r, deal) {
   const d = S.data, bets = d.bets.filter(b => b.round_id === r.id);
-  return storiesOf(r).map((s, i) => { const lie = d.lies.includes(s.id); return `<article class="card story ${lie ? 'lied' : ''} ${flip ? 'flip' : ''}" style="animation-delay:${i * .15}s"><span class="tag ${lie ? 'lie' : ''}">${lie ? 'Falsa' : 'Verdadeira'}</span>${storyInner(s, i)}</article>`; }).join('') +
+  let k = 0;
+  return storiesOf(r).map((s, i) => { const lie = d.lies.includes(s.id); return `<div class="slot" style="--d:${lie ? 1.9 : .4 + .7 * k++}s">${deal ? `<i class="back">${ic('diamond')}</i>` : ''}<article class="card story ${lie ? 'lied' : ''}"><span class="tag ${lie ? 'lie' : ''}">${lie ? 'Falsa' : 'Verdadeira'}</span>${storyInner(s, i)}</article></div>`; }).join('') +
     `<div class="card"><h3>Pontos</h3><ul class="list">${d.players.filter(p => p.id !== r.narrator_id && (p.active || bets.some(b => b.player_id === p.id))).map(p => { const b = bets.find(b => b.player_id === p.id), ok = b && d.lies.includes(b.story_id); return `<li><span>${esc(p.display_name)}</span><span class="${b ? ok ? 'plus' : 'minus' : 'soft'}">${b ? (ok ? '+' : '−') + b.points : '0 · não apostou'}</span></li>`; }).join('')}</ul></div>`;
 }
 function history() {
@@ -123,13 +144,13 @@ function write() {
   <label for="b${i}">História</label><textarea id="b${i}" data-i="${i}" data-f="body" maxlength="2000">${esc(s.body)}</textarea>
   <label for="d${i}">Data</label><input id="d${i}" type="date" data-i="${i}" data-f="story_date" value="${esc(s.story_date)}">
   <label for="l${i}">Local</label><input id="l${i}" data-i="${i}" data-f="place" maxlength="80" value="${esc(s.place)}">
-  ${CFG.fase >= 2 ? `<label for="f${i}">Foto (opcional)</label>${photo(s.photo_path)}<input id="f${i}" type="file" accept="image/*" data-photo="${i}">${s.photo_path ? `<button type="button" class="alt big" data-do="nophoto" data-i="${i}">Remover foto</button>` : ''}` : ''}
+  ${CFG.fase >= 2 ? `<label for="f${i}">Foto (opcional)</label>${photo(s.photo_path)}<div class="file"><span>${s.photo_path ? 'Trocar foto' : 'Escolher foto'}</span><input id="f${i}" type="file" accept="image/*" data-photo="${i}"></div>${s.photo_path ? `<button type="button" class="alt big" data-do="nophoto" data-i="${i}">Remover foto</button>` : ''}` : ''}
   <div class="chips" style="margin-top:14px"><button type="button" data-do="lie" data-i="${i}" aria-pressed="${s.is_lie}">${s.is_lie ? 'Esta é a falsa' : 'Marcar como falsa'}</button></div></fieldset>`).join('') +
     `<button type="button" class="big alt" data-do="draft">Guardar rascunho</button><button class="big gold">Pôr as cartas na mesa</button></form>`;
 }
 function rank() {
   const R = S.data.rank, tb = (t, sub, f, n, unit) => { const l = R.filter(x => +x[n] > 0).sort((a, b) => b[f] - a[f]);
-    return `<h2>${t}</h2><div class="card"><p class="soft small">${sub}</p>${l.length ? `<ul class="list">${l.map(x => `<li><span>${1 + l.filter(y => +y[f] > +x[f]).length}.º ${name(x.player_id)}<br><span class="soft small">${x[n]} ${+x[n] === 1 ? unit[0] : unit[1]}</span></span><strong>${(+x[f]).toLocaleString('pt-PT', { maximumFractionDigits: 2 }).replace('-', '−')}</strong></li>`).join('')}</ul>` : '<p>Ainda sem resultados.</p>'}</div>`; };
+    return `<h2>${t}</h2><div class="card"><p class="soft small">${sub}</p>${l.length ? `<ul class="list">${l.map(x => `<li class="${+x[f] === +l[0][f] ? 'top' : ''}"><span>${1 + l.filter(y => +y[f] > +x[f]).length}.º ${name(x.player_id)}<br><span class="soft small">${x[n]} ${+x[n] === 1 ? unit[0] : unit[1]}</span></span><strong>${(+x[f]).toLocaleString('pt-PT', { maximumFractionDigits: 2 }).replace('-', '−')}</strong></li>`).join('')}</ul>` : '<p>Ainda sem resultados.</p>'}</div>`; };
   return `<h1>Pódio</h1>` + tb('Melhor Detetive', 'Média de pontos por ronda apostada', 'detective', 'bets', ['ronda apostada', 'rondas apostadas']) + tb('Melhor Mentiroso', 'Média de pessoas enganadas por ronda narrada', 'liar', 'narrated', ['ronda narrada', 'rondas narradas']);
 }
 function rarity(id) {
@@ -140,7 +161,7 @@ function rarity(id) {
 const cards = () => { const ok = S.data.rounds.filter(r => r.status === 'revealed').map(r => r.id); return S.data.stories.filter(s => ok.includes(s.round_id) && !S.data.lies.includes(s.id)); };
 function album() {
   const g = {}; cards().sort((a, b) => b.story_date.localeCompare(a.story_date)).forEach(s => (g[s.story_date.slice(0, 7)] ??= []).push(s));
-  return `<h1>Álbum</h1>` + (Object.keys(g).length ? Object.entries(g).map(([m, l]) => `<h2 class="month">${fmt(m + '-01', { month: 'long', year: 'numeric' })}</h2><div class="album">${l.map(s => { const r = rarity(s.id); return `<button class="mini r${r.best}" data-do="card" data-id="${s.id}">${photo(s.photo_path) || '<span class="nop" aria-hidden="true">♦&#xFE0E;</span>'}<h3>${esc(s.title)}</h3><span class="soft small">${fmt(s.story_date)}<br>${esc(s.place)}</span><span class="rar">${r.best ? RAR[r.best] : 'Raridade por votar'}</span></button>`; }).join('')}</div>`).join('') : '<p class="soft">Depois da revelação, as histórias verdadeiras viram cartas aqui.</p>');
+  return `<h1>Álbum</h1>` + (Object.keys(g).length ? Object.entries(g).map(([m, l]) => `<h2 class="month">${fmt(m + '-01', { month: 'long', year: 'numeric' })}</h2><div class="album">${l.map(s => { const r = rarity(s.id); return `<button class="mini r${r.best}" data-do="card" data-id="${s.id}">${photo(s.photo_path) || `<span class="nop">${ic('diamond')}</span>`}<h3>${esc(s.title)}</h3><span class="soft small">${fmt(s.story_date)}<br>${esc(s.place)}</span><span class="rar">${r.best ? RAR[r.best] : 'Raridade por votar'}</span></button>`; }).join('')}</div>`).join('') : '<p class="soft">Depois da revelação, as histórias verdadeiras viram cartas aqui.</p>');
 }
 function openCard(id) {
   const s = S.data.stories.find(x => x.id === id), r = rarity(id), rd = S.data.rounds.find(x => x.id === s.round_id);
@@ -157,13 +178,13 @@ function more() {
   const act = d.players.filter(p => p.active);
   h += `<h2>Administração</h2>`;
   if (d.cur) h += `<div class="card"><h3>Ronda ${d.cur.number} a decorrer</h3><p>Cancelar apaga as histórias e as apostas, e devolve a vez ao narrador.</p><button class="alt" data-do="del" data-id="${d.cur.id}">Cancelar ronda</button></div>`;
-  h += `<div class="card"><h3>Próximos narradores</h3><p class="soft small">Escolhe outro nome para trocar a vez.</p>${d.turns.map((t, i) => `<div class="row" style="margin-top:10px"><select aria-label="Vez ${i + 1}" data-swap="${t.id}">${act.map(p => `<option value="${p.id}" ${p.id === t.player_id ? 'selected' : ''}>${i + 1}. ${esc(p.display_name)}</option>`).join('')}</select>${i ? '' : `<button class="fit alt" data-do="skip" data-id="${t.id}">Saltar</button>`}</div>`).join('')}</div>
-  <form class="card" data-form="reunion"><h3>Próximo reencontro</h3><label for="rd">Data (deixa vazia se não estiver marcada)</label><input id="rd" name="d" type="date" value="${d.settings.reunion_date || ''}"><button class="big">Guardar data</button></form>
-  <div class="card"><h3>Foto de capa</h3><p class="soft small">Aparece no início, só para quem entra. Usa uma imagem recortada, WebP ou PNG, até 3 MB.</p><label for="cv">Escolher imagem</label><input id="cv" type="file" accept="image/webp,image/png" data-cover></div>
-  <div class="card"><h3>Jogadores</h3>${d.players.map(p => `<form data-form="player" data-id="${p.id}" style="border-top:1px solid var(--line);padding:12px 0"><label for="n${p.id}">Utilizador: ${esc(p.username)}</label><div class="row"><input id="n${p.id}" name="n" maxlength="30" required value="${esc(p.display_name)}"><button class="fit">Guardar</button></div>${p.id === d.me.id ? '' : `<button type="button" class="alt" style="margin-top:8px" data-do="active" data-id="${p.id}">${p.active ? 'Desativar' : 'Ativar jogador'}</button>`}</form>`).join('')}
-  <details><summary>Adicionar um jogador novo</summary><p>No Supabase, abre Authentication, Users, Add user, Create new user. No email escreve <strong>nome@bluff.invalid</strong>, sem espaços nem acentos, e assinala Auto Confirm User. Depois volta aqui e ativa o jogador.</p></details></div>
-  <div class="card"><h3>Frases especiais</h3>${d.phrases.map(p => `<form data-form="phrase" style="border-top:1px solid var(--line);padding:12px 0"><input type="hidden" name="d" value="${p.day}"><label for="p${p.day}">Dia ${p.day}</label><textarea id="p${p.day}" name="t" maxlength="200" style="min-height:76px">${esc(p.text)}</textarea><button>Guardar</button></form>`).join('')}
-  <form data-form="phrase"><h3>Nova frase</h3><label for="nd">Dia</label><input id="nd" name="d" type="number" inputmode="numeric" min="1" required><label for="nt">Frase</label><input id="nt" name="t" maxlength="200" required><button class="big">Adicionar</button></form><p class="soft small">Para apagar uma frase, deixa o texto vazio e guarda.</p></div>`;
+  h += `<details class="card box" data-k="turns" ${S.open?.turns ? 'open' : ''}><summary>Próximos narradores</summary><p class="soft small">Escolhe outro nome para trocar a vez.</p>${d.turns.map((t, i) => `<div class="row" style="margin-top:10px"><select aria-label="Vez ${i + 1}" data-swap="${t.id}">${act.map(p => `<option value="${p.id}" ${p.id === t.player_id ? 'selected' : ''}>${i + 1}. ${esc(p.display_name)}</option>`).join('')}</select>${i ? '' : `<button class="fit alt" data-do="skip" data-id="${t.id}">Saltar</button>`}</div>`).join('')}</details>
+  <details class="card box" data-k="reunion" ${S.open?.reunion ? 'open' : ''}><summary>Próximo reencontro</summary><form data-form="reunion"><label for="rd">Data (deixa vazia se não estiver marcada)</label><input id="rd" name="d" type="date" value="${d.settings.reunion_date || ''}"><button class="big">Guardar data</button></form></details>
+  <details class="card box" data-k="cover" ${S.open?.cover ? 'open' : ''}><summary>Foto de capa</summary><p class="soft small">Aparece no início, só para quem entra. Usa uma imagem recortada, WebP ou PNG, até 3 MB.</p><label for="cv">Imagem</label><div class="file"><span>Escolher imagem</span><input id="cv" type="file" accept="image/webp,image/png" data-cover></div></details>
+  <details class="card box" data-k="players" ${S.open?.players ? 'open' : ''}><summary>Jogadores</summary>${d.players.map(p => `<form data-form="player" data-id="${p.id}" style="border-top:1px solid var(--line);padding:12px 0"><label for="n${p.id}">Utilizador: ${esc(p.username)}</label><div class="row"><input id="n${p.id}" name="n" maxlength="30" required value="${esc(p.display_name)}"><button class="fit">Guardar</button></div>${p.id === d.me.id ? '' : `<button type="button" class="alt" style="margin-top:8px" data-do="active" data-id="${p.id}">${p.active ? 'Desativar' : 'Ativar jogador'}</button>`}</form>`).join('')}
+  <details><summary>Adicionar um jogador novo</summary><p>No Supabase, abre Authentication, Users, Add user, Create new user. No email escreve <strong>nome@bluff.invalid</strong>, sem espaços nem acentos, e assinala Auto Confirm User. Depois volta aqui e ativa o jogador.</p></details></details>
+  <details class="card box" data-k="phrases" ${S.open?.phrases ? 'open' : ''}><summary>Frases especiais</summary>${d.phrases.map(p => `<form data-form="phrase" style="border-top:1px solid var(--line);padding:12px 0"><input type="hidden" name="d" value="${p.day}"><label for="p${p.day}">Dia ${p.day}</label><textarea id="p${p.day}" name="t" maxlength="200" style="min-height:76px">${esc(p.text)}</textarea><button>Guardar</button></form>`).join('')}
+  <form data-form="phrase"><h3>Nova frase</h3><label for="nd">Dia</label><input id="nd" name="d" type="number" inputmode="numeric" min="1" required><label for="nt">Frase</label><input id="nt" name="t" maxlength="200" required><button class="big">Adicionar</button></form><p class="soft small">Para apagar uma frase, deixa o texto vazio e guarda.</p></details>`;
   return h;
 }
 
@@ -229,6 +250,7 @@ document.addEventListener('change', e => {
     const y = scrollY; render(); scrollTo(0, y); toast('Foto pronta.');
   });
 });
+document.addEventListener('toggle', e => { const k = e.target.dataset?.k; if (k) (S.open ??= {})[k] = e.target.open; }, true);
 dlg.addEventListener('cancel', () => setTimeout(render));
 const tick = () => { if (S.data && !document.hidden && !S.busy) load().catch(() => {}); };
 setInterval(tick, 8000); document.addEventListener('visibilitychange', tick);
