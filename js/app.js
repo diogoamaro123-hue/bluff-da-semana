@@ -38,7 +38,7 @@ async function load(force) {
     [d.turns, d.canOpen, d.who, d.rank] = await Promise.all([rpc('upcoming_turns'), rpc('can_open_round'),
       d.cur?.status === 'betting' ? rpc('who_bet', { p_round: d.cur.id }).then(x => x.map(y => y.player_id)) : [],
       CFG.fase >= 2 ? rpc('rankings') : []]);
-    if (CFG.fase >= 2) await signPhotos(stories);
+    if (CFG.fase >= 2) await signPhotos([...stories, { photo_path: settings[0]?.cover_path }]);
   }
   const key = JSON.stringify(d), changed = key !== S.key;
   S.data = d; S.key = key;
@@ -57,10 +57,11 @@ const abroad = () => { const p = S.data.players.find(p => p.is_abroad && p.activ
 const photo = p => CFG.fase >= 2 && p && (S.previews[p] || S.urls[p]?.u) ? `<img class="photo" alt="" src="${esc(S.previews[p] || S.urls[p].u)}">` : '';
 
 // ---------- Ecrãs ----------
+const hero = img => `<header class="hero" role="img" aria-label="Bluff da Semana"><span class="t1">Bluff</span>${img ? `<img src="${esc(img)}" alt="">` : ''}<span class="t2">da</span><span class="t3">Semana</span></header>`;
 function login() {
-  app.innerHTML = `<form class="login" data-form="login"><img src="icons/icon-192.png" alt=""><h1>Bluff da Semana</h1>
+  app.innerHTML = `${hero()}<form class="login" data-form="login">
   <div class="card"><label for="u">Utilizador</label><input id="u" name="u" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
-  <label for="p">Palavra-passe</label><input id="p" name="p" type="password" autocomplete="current-password" required><button class="big">Entrar na mesa</button></div></form>`;
+  <label for="p">Palavra-passe</label><input id="p" name="p" type="password" autocomplete="current-password" required><button class="big">Entrar na mesa</button></div></form><p class="route">PT BE NL</p>`;
 }
 function render() {
   const d = S.data; if (!d) return login();
@@ -77,7 +78,7 @@ function counter() {
 }
 const storyInner = (s, i) => `<span class="suit ${i % 2 ? 'r' : ''}" aria-hidden="true">${SUITS[i % 3]}&#xFE0E;</span><h3>${esc(s.title)}</h3><span class="soft small">${fmt(s.story_date)} · ${esc(s.place)}</span>${photo(s.photo_path)}<div class="body">${esc(s.body)}</div>`;
 function home() {
-  const d = S.data, r = d.cur; let h = counter();
+  const d = S.data, r = d.cur; let h = hero(S.urls[d.settings.cover_path]?.u) + counter();
   if (!r) {
     const nx = d.turns[0];
     h += `<h2>Próxima ronda</h2><div class="card"><h3>${nx ? `Narrador: ${name(nx.player_id)}` : 'Ainda sem jogadores'}</h3>
@@ -158,6 +159,7 @@ function more() {
   if (d.cur) h += `<div class="card"><h3>Ronda ${d.cur.number} a decorrer</h3><p>Cancelar apaga as histórias e as apostas, e devolve a vez ao narrador.</p><button class="alt" data-do="del" data-id="${d.cur.id}">Cancelar ronda</button></div>`;
   h += `<div class="card"><h3>Próximos narradores</h3><p class="soft small">Escolhe outro nome para trocar a vez.</p>${d.turns.map((t, i) => `<div class="row" style="margin-top:10px"><select aria-label="Vez ${i + 1}" data-swap="${t.id}">${act.map(p => `<option value="${p.id}" ${p.id === t.player_id ? 'selected' : ''}>${i + 1}. ${esc(p.display_name)}</option>`).join('')}</select>${i ? '' : `<button class="fit alt" data-do="skip" data-id="${t.id}">Saltar</button>`}</div>`).join('')}</div>
   <form class="card" data-form="reunion"><h3>Próximo reencontro</h3><label for="rd">Data (deixa vazia se não estiver marcada)</label><input id="rd" name="d" type="date" value="${d.settings.reunion_date || ''}"><button class="big">Guardar data</button></form>
+  <div class="card"><h3>Foto de capa</h3><p class="soft small">Aparece no início, só para quem entra. Usa uma imagem recortada, WebP ou PNG, até 3 MB.</p><label for="cv">Escolher imagem</label><input id="cv" type="file" accept="image/webp,image/png" data-cover></div>
   <div class="card"><h3>Jogadores</h3>${d.players.map(p => `<form data-form="player" data-id="${p.id}" style="border-top:1px solid var(--line);padding:12px 0"><label for="n${p.id}">Utilizador: ${esc(p.username)}</label><div class="row"><input id="n${p.id}" name="n" maxlength="30" required value="${esc(p.display_name)}"><button class="fit">Guardar</button></div>${p.id === d.me.id ? '' : `<button type="button" class="alt" style="margin-top:8px" data-do="active" data-id="${p.id}">${p.active ? 'Desativar' : 'Ativar jogador'}</button>`}</form>`).join('')}
   <details><summary>Adicionar um jogador novo</summary><p>No Supabase, abre Authentication, Users, Add user, Create new user. No email escreve <strong>nome@bluff.invalid</strong>, sem espaços nem acentos, e assinala Auto Confirm User. Depois volta aqui e ativa o jogador.</p></details></div>
   <div class="card"><h3>Frases especiais</h3>${d.phrases.map(p => `<form data-form="phrase" style="border-top:1px solid var(--line);padding:12px 0"><input type="hidden" name="d" value="${p.day}"><label for="p${p.day}">Dia ${p.day}</label><textarea id="p${p.day}" name="t" maxlength="200" style="min-height:76px">${esc(p.text)}</textarea><button>Guardar</button></form>`).join('')}
@@ -215,6 +217,12 @@ document.addEventListener('input', e => { const t = e.target; if (t.dataset.f &&
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.swap) run(async () => { try { await rpc('swap_turn', { p_turn: +t.dataset.swap, p_player: t.value }); toast('Vez trocada.'); } finally { await load(true); } });
+  if ('cover' in t.dataset && t.files[0]) run(async () => {
+    const f = t.files[0], ext = (f.type || f.name).toLowerCase().match(/(webp|png)$/)?.[1]; if (!ext || f.size > 3e6) throw new Error('Usa uma imagem WebP ou PNG até 3 MB.');
+    toast('A enviar a capa…'); const p = `capa/${uuid()}.${ext}`;
+    const mem = new Blob([await f.arrayBuffer()], { type: 'image/' + ext });
+    un(await sb.storage.from('fotos').upload(p, mem, { contentType: 'image/' + ext })); await rpc('set_cover', { p_path: p }); await load(true); toast('Capa guardada.');
+  });
   if (t.dataset.photo && t.files[0]) run(async () => {
     toast('A preparar a foto…'); const s = S.draft.s[t.dataset.photo], b = await shrink(t.files[0]), p = `${S.draft.round}/${uuid()}.jpg`;
     un(await sb.storage.from('fotos').upload(p, b, { contentType: 'image/jpeg' })); s.photo_path = p; S.previews[p] = URL.createObjectURL(b);
